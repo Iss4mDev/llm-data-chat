@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Data Chat</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --text: #c9d1d9;
+            --accent: #58a6ff;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+        }
+        .chat-box {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #30363d;
+            margin: 1rem 0;
+            padding: 1rem;
+            border-radius: 4px;
+        }
+        input, button {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+        }
+        button {
+            cursor: pointer;
+            background: var(--accent);
+            color: white;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Chat with your Data</h1>
+        <p>Upload a CSV or PDF to start chatting with its content.</p>
+        
+        <div style="margin-bottom: 1rem;">
+            <input type="file" id="fileInput">
+            <button onclick="uploadFile()">Upload</button>
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="userInput" style="flex: 1;" placeholder="Ask something about your data...">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        async function uploadFile() {
+            const file = document.getElementById('fileInput').files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const res = await fetch('/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            alert(data.message || data.error);
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const msg = input.value;
+            if (!msg) return;
+            
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML += `<div><strong>You:</strong> ${msg}</div>`;
+            input.value = '';
+
+            const res = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+            const data = await res.json();
+            chatBox.innerHTML += `<div><strong>AI:</strong> ${data.reply || data.error}</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
